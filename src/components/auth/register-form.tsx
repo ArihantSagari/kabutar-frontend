@@ -40,7 +40,9 @@ export default function RegisterForm() {
   } = useForm<FormData>({
     resolver: zodResolver(registerSchema),
     mode: "onChange",
-    defaultValues: { userId: "@" }
+    defaultValues: {
+      userId: "@"
+    }
   })
 
   const password = watch("password")
@@ -48,6 +50,7 @@ export default function RegisterForm() {
   const email = watch("email")
 
   /* PASSWORD VALIDATION */
+
   const isPasswordValid =
     password &&
     password.length >= 8 &&
@@ -55,18 +58,21 @@ export default function RegisterForm() {
     /[a-z]/.test(password) &&
     /[0-9]/.test(password)
 
-  /* USERNAME FORMAT */
+  /* USERNAME SANITIZER */
+
   const handleUsernameChange = (value: string) => {
+
     if (!value.startsWith("@")) {
       value = "@" + value.replace(/^@+/, "")
     }
 
     value = value.replace(/\s/g, "")
 
-    const clean = value
-      .slice(1)
-      .replace(/[^a-zA-Z0-9]/g, "")
-      .slice(0, 20)
+    const clean =
+      value
+        .slice(1)
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .slice(0, 20)
 
     setValue("userId", "@" + clean, {
       shouldValidate: true,
@@ -74,23 +80,21 @@ export default function RegisterForm() {
     })
   }
 
-  /* 🔥 USERNAME CHECK */
+  /* USERNAME AVAILABILITY CHECK */
+
   useEffect(() => {
 
-    if (!API) return
-
-    if (!userId || userId.length < 3) {
+    if (!userId || userId.length < 5) {
       setUsernameAvailable(null)
       return
     }
-
-    let cancelled = false
 
     const timer = setTimeout(async () => {
 
       setCheckingUsername(true)
 
       try {
+
         const res = await fetch(
           `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
         )
@@ -99,46 +103,38 @@ export default function RegisterForm() {
 
         const data = await res.json()
 
-        if (!cancelled) {
-          setUsernameAvailable(data.available)
-        }
+        setUsernameAvailable(data.available)
 
       } catch {
-        if (!cancelled) {
-          setUsernameAvailable(null)
-        }
-      } finally {
-        if (!cancelled) {
-          setCheckingUsername(false)
-        }
+
+        setUsernameAvailable(null)
+
       }
 
-    }, 400)
+      setCheckingUsername(false)
 
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
+    }, 300)
+
+    return () => clearTimeout(timer)
 
   }, [userId, API])
 
-  /* 🔥 EMAIL CHECK */
-  useEffect(() => {
 
-    if (!API) return
+  /* EMAIL AVAILABILITY CHECK */
+
+  useEffect(() => {
 
     if (!email || !email.includes("@")) {
       setEmailAvailable(null)
       return
     }
 
-    let cancelled = false
-
     const timer = setTimeout(async () => {
 
       setCheckingEmail(true)
 
       try {
+
         const res = await fetch(
           `${API}/auth/check-email?email=${encodeURIComponent(email)}`
         )
@@ -147,50 +143,47 @@ export default function RegisterForm() {
 
         const data = await res.json()
 
-        if (!cancelled) {
-          setEmailAvailable(data.available)
-        }
+        setEmailAvailable(data.available)
 
       } catch {
-        if (!cancelled) {
-          setEmailAvailable(null)
-        }
-      } finally {
-        if (!cancelled) {
-          setCheckingEmail(false)
-        }
+
+        setEmailAvailable(null)
+
       }
 
-    }, 400)
+      setCheckingEmail(false)
 
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
+    }, 300)
+
+    return () => clearTimeout(timer)
 
   }, [email, API])
 
-  /* REGISTER */
+
+  /* REGISTER SUBMIT */
+
   const onSubmit = async (data: FormData) => {
 
     try {
+
       const res = await fetch(`${API}/auth/register`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify(data)
       })
 
       if (!res.ok) throw new Error()
 
-      const result = await res.json()
-
-      localStorage.setItem("accessToken", result.token)
-
-      router.push("/chat")
+      router.push("/login")
 
     } catch {
+
       alert("Registration failed")
+
     }
+
   }
 
   const formReady =
@@ -201,13 +194,19 @@ export default function RegisterForm() {
 
   return (
 
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-6"
+    >
 
       {/* USERNAME */}
+
       <div className="space-y-2">
+
         <Label>User ID</Label>
 
         <div className="relative">
+
           <Input
             {...register("userId")}
             value={userId}
@@ -222,19 +221,137 @@ export default function RegisterForm() {
           {!checkingUsername && usernameAvailable && (
             <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
           )}
+
         </div>
 
+        <p className="text-xs text-muted-foreground">
+          Must start with @ and contain letters or numbers.
+        </p>
+
         {usernameAvailable === false && (
-          <p className="text-red-500 text-sm">Username already taken</p>
+          <p className="text-red-500 text-sm">
+            Username already taken
+          </p>
         )}
 
         {errors.userId && (
-          <p className="text-red-500 text-sm">{errors.userId.message}</p>
+          <p className="text-red-500 text-sm">
+            {errors.userId.message}
+          </p>
         )}
+
       </div>
 
+
+      {/* DISPLAY NAME */}
+
+      <div className="space-y-2">
+
+        <Label>Display Name</Label>
+
+        <Input
+          {...register("displayName")}
+          placeholder="Enter display name"
+        />
+
+        {errors.displayName && (
+          <p className="text-red-500 text-sm">
+            {errors.displayName.message}
+          </p>
+        )}
+
+      </div>
+
+
+      {/* EMAIL */}
+
+      <div className="space-y-2">
+
+        <Label>Email</Label>
+
+        <div className="relative">
+
+          <Input
+            {...register("email")}
+            type="email"
+            placeholder="Enter email"
+          />
+
+          {checkingEmail && (
+            <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin"/>
+          )}
+
+          {!checkingEmail && emailAvailable && (
+            <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
+          )}
+
+        </div>
+
+        {emailAvailable === false && (
+          <p className="text-red-500 text-sm">
+            Email already registered
+          </p>
+        )}
+
+        {errors.email && (
+          <p className="text-red-500 text-sm">
+            {errors.email.message}
+          </p>
+        )}
+
+      </div>
+
+
+      {/* PASSWORD */}
+
+      <div className="space-y-2">
+
+        <Label>Password</Label>
+
+        <div className="relative">
+
+          <Input
+            type={showPassword ? "text" : "password"}
+            {...register("password")}
+            placeholder="Create password"
+          />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-9 top-2.5"
+          >
+            {showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}
+          </button>
+
+          {isPasswordValid && (
+            <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
+          )}
+
+        </div>
+
+        <PasswordStrength password={password || ""}/>
+
+      </div>
+
+
+      {/* TERMS */}
+
+      <p className="text-xs text-muted-foreground text-center">
+        By clicking Continue you agree to the{" "}
+        <Link href="/terms" className="underline">Terms</Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline">Privacy Policy</Link>
+      </p>
+
+
       {/* SUBMIT */}
-      <Button className="w-full" size="lg" disabled={!formReady}>
+
+      <Button
+        className="w-full"
+        size="lg"
+        disabled={!formReady}
+      >
         Continue
       </Button>
 
