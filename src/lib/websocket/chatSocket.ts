@@ -6,26 +6,27 @@ import SockJS from "sockjs-client"
 let client: Client | null = null
 let subscription: StompSubscription | null = null
 
-const WS_URL = `${process.env.NEXT_PUBLIC_API_URL}/ws`
-
 export function connectChatSocket(
   token: string,
   roomId: string,
   onEvent: (event: any) => void
 ) {
 
+  const WS_URL = `${process.env.NEXT_PUBLIC_API_URL}/ws?token=${token}` // ✅ FIX
+
   if (!client) {
 
     client = new Client({
 
+      // ✅ IMPORTANT: pass token in URL
       webSocketFactory: () => new SockJS(WS_URL),
 
+      // ❌ optional (not reliable in SockJS)
       connectHeaders: {
         Authorization: `Bearer ${token}`
       },
 
       reconnectDelay: 5000,
-
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
 
@@ -39,17 +40,19 @@ export function connectChatSocket(
 
     client.onConnect = () => {
 
-      console.log("STOMP Connected")
+      console.log("✅ STOMP Connected")
 
       subscribeRoom(roomId, onEvent)
-
     }
 
     client.onStompError = (frame) => {
 
-      console.error("STOMP error:", frame.headers["message"])
+      console.error("❌ STOMP error:", frame.headers["message"])
       console.error(frame.body)
+    }
 
+    client.onWebSocketClose = () => {
+      console.warn("⚠️ WebSocket closed")
     }
 
     client.activate()
@@ -59,16 +62,18 @@ export function connectChatSocket(
     if (client.connected) {
       subscribeRoom(roomId, onEvent)
     }
-
   }
 
   return createAPI(roomId)
 }
 
+/* ================= SUBSCRIBE ================= */
+
 function subscribeRoom(roomId: string, onEvent: (event: any) => void) {
 
   if (!client?.connected) return
 
+  // ✅ clean old subscription
   if (subscription) {
     subscription.unsubscribe()
     subscription = null
@@ -82,22 +87,21 @@ function subscribeRoom(roomId: string, onEvent: (event: any) => void) {
 
         const event = JSON.parse(msg.body)
 
-        console.log("EVENT RECEIVED:", event)
+        console.log("📩 EVENT RECEIVED:", event)
 
         onEvent(event)
 
-      } catch (err) {
+      } catch {
 
-        console.error("Invalid message:", msg.body)
-
+        console.error("❌ Invalid message:", msg.body)
       }
-
     }
   )
 
-  console.log("Subscribed to room:", roomId)
-
+  console.log("📡 Subscribed to room:", roomId)
 }
+
+/* ================= API ================= */
 
 function createAPI(roomId: string) {
 
@@ -111,7 +115,6 @@ function createAPI(roomId: string) {
         destination: `/app/chat/${roomId}`,
         body: JSON.stringify({ content })
       })
-
     },
 
     sendTyping() {
@@ -122,10 +125,11 @@ function createAPI(roomId: string) {
         destination: `/app/chat/${roomId}/typing`,
         body: "{}"
       })
-
     },
 
     disconnect() {
+
+      console.log("🛑 Disconnecting socket")
 
       if (subscription) {
         subscription.unsubscribe()
@@ -134,9 +138,6 @@ function createAPI(roomId: string) {
 
       client?.deactivate()
       client = null
-
     }
-
   }
-
 }
