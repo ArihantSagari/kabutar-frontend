@@ -1,0 +1,22 @@
+
+# dependencies
+node_modules/
+
+# next build
+.next/
+
+# logs
+*.log
+
+# env files
+.env
+.env.local
+.env.development
+.env.production
+
+# mac
+.DS_Store
+
+# misc
+coverage/
+dist/
