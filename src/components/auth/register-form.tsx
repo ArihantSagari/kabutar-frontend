@@ -51,7 +51,7 @@ export default function RegisterForm() {
   useEffect(() => {
     console.log("API URL:", API)
   }, [API])
-
+console.log("API:", process.env.NEXT_PUBLIC_API_URL)
   /* PASSWORD VALIDATION */
 
   const isPasswordValid =
