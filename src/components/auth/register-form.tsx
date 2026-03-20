@@ -86,55 +86,57 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
 
   useEffect(() => {
 
-    if (!API) return
+  if (!API) {
+    console.error("❌ API URL missing")
+    return
+  }
 
-    if (!userId || userId.length < 3) {
-      setUsernameAvailable(null)
-      return
-    }
+  if (!userId || userId.length < 3) {
+    setUsernameAvailable(null)
+    return
+  }
 
-    const timer = setTimeout(async () => {
+  const timer = setTimeout(async () => {
 
-      console.log("🔥 Checking username:", userId)
+    console.log("🔥 Checking username:", userId)
 
-      setCheckingUsername(true)
+    setCheckingUsername(true)
 
-      try {
+    try {
 
-        const url = `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
-        console.log("🌐 API:", url)
+      const url = `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
+      console.log("🌐 API:", url)
 
-        const res = await fetch(url)
+      const res = await fetch(url)
 
-        console.log("📡 Status:", res.status)
+      console.log("📡 Status:", res.status)
 
-        if (!res.ok) {
-          const text = await res.text()
-          console.error("❌ API error:", text)
-          throw new Error()
-        }
-
-        const data = await res.json()
-
-        console.log("✅ Username response:", data)
-
-        setUsernameAvailable(data.available)
-
-      } catch (err) {
-
-        console.error("❌ Username check failed:", err)
-
-        setUsernameAvailable(null)
-
-      } finally {
-        setCheckingUsername(false)
+      if (!res.ok) {
+        const text = await res.text()
+        console.error("❌ API error:", text)
+        throw new Error()
       }
 
-    }, 500)
+      const data = await res.json()
 
-    return () => clearTimeout(timer)
+      console.log("✅ Username response:", data)
 
-  }, [userId]) // ✅ IMPORTANT: only userId
+      setUsernameAvailable(data.available)
+
+    } catch (err) {
+
+      console.error("❌ Username check failed:", err)
+      setUsernameAvailable(null)
+
+    } finally {
+      setCheckingUsername(false)
+    }
+
+  }, 500)
+
+  return () => clearTimeout(timer)
+
+}, [userId, API]) // ✅ FIXED
 
   /* 🔥 EMAIL CHECK (FIXED SAME WAY) */
 
