@@ -47,13 +47,7 @@ export default function RegisterForm() {
   const userId = watch("userId")
   const email = watch("email")
 
-  /* DEBUG (VERY IMPORTANT) */
-  useEffect(() => {
-    console.log("API URL:", API)
-  }, [API])
-console.log("API:", process.env.NEXT_PUBLIC_API_URL)
   /* PASSWORD VALIDATION */
-
   const isPasswordValid =
     password &&
     password.length >= 8 &&
@@ -62,9 +56,7 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
     /[0-9]/.test(password)
 
   /* USERNAME FORMAT */
-
   const handleUsernameChange = (value: string) => {
-
     if (!value.startsWith("@")) {
       value = "@" + value.replace(/^@+/, "")
     }
@@ -82,64 +74,55 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
     })
   }
 
-  /* 🔥 USERNAME CHECK (FIXED) */
-
+  /* 🔥 USERNAME CHECK */
   useEffect(() => {
 
-  if (!API) {
-    console.error("❌ API URL missing")
-    return
-  }
+    if (!API) return
 
-  if (!userId || userId.length < 3) {
-    setUsernameAvailable(null)
-    return
-  }
-
-  const timer = setTimeout(async () => {
-
-    console.log("🔥 Checking username:", userId)
-
-    setCheckingUsername(true)
-
-    try {
-
-      const url = `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
-      console.log("🌐 API:", url)
-
-      const res = await fetch(url)
-
-      console.log("📡 Status:", res.status)
-
-      if (!res.ok) {
-        const text = await res.text()
-        console.error("❌ API error:", text)
-        throw new Error()
-      }
-
-      const data = await res.json()
-
-      console.log("✅ Username response:", data)
-
-      setUsernameAvailable(data.available)
-
-    } catch (err) {
-
-      console.error("❌ Username check failed:", err)
+    if (!userId || userId.length < 3) {
       setUsernameAvailable(null)
-
-    } finally {
-      setCheckingUsername(false)
+      return
     }
 
-  }, 500)
+    let cancelled = false
 
-  return () => clearTimeout(timer)
+    const timer = setTimeout(async () => {
 
-}, [userId, API]) // ✅ FIXED
+      setCheckingUsername(true)
 
-  /* 🔥 EMAIL CHECK (FIXED SAME WAY) */
+      try {
+        const res = await fetch(
+          `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
+        )
 
+        if (!res.ok) throw new Error()
+
+        const data = await res.json()
+
+        if (!cancelled) {
+          setUsernameAvailable(data.available)
+        }
+
+      } catch {
+        if (!cancelled) {
+          setUsernameAvailable(null)
+        }
+      } finally {
+        if (!cancelled) {
+          setCheckingUsername(false)
+        }
+      }
+
+    }, 400)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+
+  }, [userId, API])
+
+  /* 🔥 EMAIL CHECK */
   useEffect(() => {
 
     if (!API) return
@@ -149,79 +132,63 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
       return
     }
 
-    const timer = setTimeout(async () => {
+    let cancelled = false
 
-      console.log("🔥 Checking email:", email)
+    const timer = setTimeout(async () => {
 
       setCheckingEmail(true)
 
       try {
+        const res = await fetch(
+          `${API}/auth/check-email?email=${encodeURIComponent(email)}`
+        )
 
-        const url = `${API}/auth/check-email?email=${encodeURIComponent(email)}`
-        console.log("🌐 API:", url)
-
-        const res = await fetch(url)
-
-        if (!res.ok) {
-          const text = await res.text()
-          console.error("❌ Email API error:", text)
-          throw new Error()
-        }
+        if (!res.ok) throw new Error()
 
         const data = await res.json()
 
-        console.log("✅ Email response:", data)
+        if (!cancelled) {
+          setEmailAvailable(data.available)
+        }
 
-        setEmailAvailable(data.available)
-
-      } catch (err) {
-
-        console.error("❌ Email check failed:", err)
-
-        setEmailAvailable(null)
-
+      } catch {
+        if (!cancelled) {
+          setEmailAvailable(null)
+        }
       } finally {
-        setCheckingEmail(false)
+        if (!cancelled) {
+          setCheckingEmail(false)
+        }
       }
 
-    }, 500)
+    }, 400)
 
-    return () => clearTimeout(timer)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
 
-  }, [email])
+  }, [email, API])
 
   /* REGISTER */
-
   const onSubmit = async (data: FormData) => {
 
     try {
-
       const res = await fetch(`${API}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data)
       })
 
-      if (!res.ok) {
-        const err = await res.text()
-        console.error("Register error:", err)
-        throw new Error()
-      }
+      if (!res.ok) throw new Error()
 
       const result = await res.json()
 
-      if (!result.token) {
-        throw new Error("Token not returned")
-      }
-
       localStorage.setItem("accessToken", result.token)
-
-      console.log("✅ Registered + Logged in")
 
       router.push("/chat")
 
-    } catch (e) {
-      console.error(e)
+    } catch {
       alert("Registration failed")
     }
   }
@@ -236,6 +203,7 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
 
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
 
+      {/* USERNAME */}
       <div className="space-y-2">
         <Label>User ID</Label>
 
@@ -247,16 +215,25 @@ console.log("API:", process.env.NEXT_PUBLIC_API_URL)
             placeholder="@username"
           />
 
-          {checkingUsername && <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin"/>}
-          {!checkingUsername && usernameAvailable && <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>}
+          {checkingUsername && (
+            <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin"/>
+          )}
+
+          {!checkingUsername && usernameAvailable && (
+            <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
+          )}
         </div>
 
-        {usernameAvailable === false && <p className="text-red-500 text-sm">Username already taken</p>}
-        {errors.userId && <p className="text-red-500 text-sm">{errors.userId.message}</p>}
+        {usernameAvailable === false && (
+          <p className="text-red-500 text-sm">Username already taken</p>
+        )}
+
+        {errors.userId && (
+          <p className="text-red-500 text-sm">{errors.userId.message}</p>
+        )}
       </div>
 
-      {/* other fields unchanged */}
-
+      {/* SUBMIT */}
       <Button className="w-full" size="lg" disabled={!formReady}>
         Continue
       </Button>
