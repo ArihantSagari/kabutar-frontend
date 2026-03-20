@@ -80,7 +80,7 @@ export default function RegisterForm() {
     })
   }
 
-  /* USERNAME AVAILABILITY CHECK */
+  /* USERNAME CHECK */
 
   useEffect(() => {
 
@@ -94,7 +94,6 @@ export default function RegisterForm() {
       setCheckingUsername(true)
 
       try {
-
         const res = await fetch(
           `${API}/auth/check-username?userId=${encodeURIComponent(userId)}`
         )
@@ -102,13 +101,10 @@ export default function RegisterForm() {
         if (!res.ok) throw new Error()
 
         const data = await res.json()
-
         setUsernameAvailable(data.available)
 
       } catch {
-
         setUsernameAvailable(null)
-
       }
 
       setCheckingUsername(false)
@@ -119,8 +115,7 @@ export default function RegisterForm() {
 
   }, [userId, API])
 
-
-  /* EMAIL AVAILABILITY CHECK */
+  /* EMAIL CHECK */
 
   useEffect(() => {
 
@@ -134,7 +129,6 @@ export default function RegisterForm() {
       setCheckingEmail(true)
 
       try {
-
         const res = await fetch(
           `${API}/auth/check-email?email=${encodeURIComponent(email)}`
         )
@@ -142,13 +136,10 @@ export default function RegisterForm() {
         if (!res.ok) throw new Error()
 
         const data = await res.json()
-
         setEmailAvailable(data.available)
 
       } catch {
-
         setEmailAvailable(null)
-
       }
 
       setCheckingEmail(false)
@@ -159,8 +150,7 @@ export default function RegisterForm() {
 
   }, [email, API])
 
-
-  /* REGISTER SUBMIT */
+  /* ✅ REGISTER SUBMIT (FIXED) */
 
   const onSubmit = async (data: FormData) => {
 
@@ -174,16 +164,30 @@ export default function RegisterForm() {
         body: JSON.stringify(data)
       })
 
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        const err = await res.text()
+        console.error("Register error:", err)
+        throw new Error()
+      }
 
-      router.push("/login")
+      const result = await res.json()
 
-    } catch {
+      if (!result.token) {
+        throw new Error("Token not returned from backend")
+      }
 
+      // ✅ store token
+      localStorage.setItem("accessToken", result.token)
+
+      console.log("✅ Registered + Logged in")
+
+      // ✅ go directly to app
+      router.push("/chat")
+
+    } catch (e) {
+      console.error(e)
       alert("Registration failed")
-
     }
-
   }
 
   const formReady =
@@ -194,19 +198,14 @@ export default function RegisterForm() {
 
   return (
 
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="space-y-6"
-    >
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
 
       {/* USERNAME */}
 
       <div className="space-y-2">
-
         <Label>User ID</Label>
 
         <div className="relative">
-
           <Input
             {...register("userId")}
             value={userId}
@@ -221,61 +220,36 @@ export default function RegisterForm() {
           {!checkingUsername && usernameAvailable && (
             <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
           )}
-
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          Must start with @ and contain letters or numbers.
-        </p>
-
         {usernameAvailable === false && (
-          <p className="text-red-500 text-sm">
-            Username already taken
-          </p>
+          <p className="text-red-500 text-sm">Username already taken</p>
         )}
 
         {errors.userId && (
-          <p className="text-red-500 text-sm">
-            {errors.userId.message}
-          </p>
+          <p className="text-red-500 text-sm">{errors.userId.message}</p>
         )}
-
       </div>
-
 
       {/* DISPLAY NAME */}
 
       <div className="space-y-2">
-
         <Label>Display Name</Label>
 
-        <Input
-          {...register("displayName")}
-          placeholder="Enter display name"
-        />
+        <Input {...register("displayName")} />
 
         {errors.displayName && (
-          <p className="text-red-500 text-sm">
-            {errors.displayName.message}
-          </p>
+          <p className="text-red-500 text-sm">{errors.displayName.message}</p>
         )}
-
       </div>
-
 
       {/* EMAIL */}
 
       <div className="space-y-2">
-
         <Label>Email</Label>
 
         <div className="relative">
-
-          <Input
-            {...register("email")}
-            type="email"
-            placeholder="Enter email"
-          />
+          <Input {...register("email")} type="email" />
 
           {checkingEmail && (
             <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin"/>
@@ -284,36 +258,26 @@ export default function RegisterForm() {
           {!checkingEmail && emailAvailable && (
             <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
           )}
-
         </div>
 
         {emailAvailable === false && (
-          <p className="text-red-500 text-sm">
-            Email already registered
-          </p>
+          <p className="text-red-500 text-sm">Email already registered</p>
         )}
 
         {errors.email && (
-          <p className="text-red-500 text-sm">
-            {errors.email.message}
-          </p>
+          <p className="text-red-500 text-sm">{errors.email.message}</p>
         )}
-
       </div>
-
 
       {/* PASSWORD */}
 
       <div className="space-y-2">
-
         <Label>Password</Label>
 
         <div className="relative">
-
           <Input
             type={showPassword ? "text" : "password"}
             {...register("password")}
-            placeholder="Create password"
           />
 
           <button
@@ -327,31 +291,23 @@ export default function RegisterForm() {
           {isPasswordValid && (
             <CheckCircle className="absolute right-3 top-3 h-4 w-4 text-green-500"/>
           )}
-
         </div>
 
         <PasswordStrength password={password || ""}/>
-
       </div>
-
 
       {/* TERMS */}
 
       <p className="text-xs text-muted-foreground text-center">
-        By clicking Continue you agree to the{" "}
+        By continuing you agree to{" "}
         <Link href="/terms" className="underline">Terms</Link>{" "}
         and{" "}
         <Link href="/privacy" className="underline">Privacy Policy</Link>
       </p>
 
-
       {/* SUBMIT */}
 
-      <Button
-        className="w-full"
-        size="lg"
-        disabled={!formReady}
-      >
+      <Button className="w-full" size="lg" disabled={!formReady}>
         Continue
       </Button>
 

@@ -12,230 +12,202 @@ import { Eye, EyeOff, Loader2 } from "lucide-react"
 
 export default function LoginForm() {
 
-const router = useRouter()
+  const router = useRouter()
+  const API = process.env.NEXT_PUBLIC_API_URL
 
-const API = process.env.NEXT_PUBLIC_API_URL
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
-const [showPassword, setShowPassword] = useState(false)
-const [loading, setLoading] = useState(false)
-const [error, setError] = useState("")
+  const [form, setForm] = useState({
+    userId: "@",
+    password: "",
+  })
 
-const [form, setForm] = useState({
-userId: "@",
-password: "",
-})
+  /* INPUT CHANGE */
 
-/* INPUT CHANGE */
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 
-const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
 
-const { name, value } = e.target
+    if (name === "userId") {
 
-if (name === "userId") {
+      let v = value
 
-let v = value
+      if (!v.startsWith("@")) {
+        v = "@" + v.replace(/^@+/, "")
+      }
 
-/* enforce @ prefix */
+      const clean =
+        v
+          .slice(1)
+          .replace(/[^a-zA-Z0-9]/g, "")
+          .slice(0, 20)
 
-if (!v.startsWith("@")) {
-v = "@" + v.replace(/^@+/, "")
-}
+      setForm({
+        ...form,
+        userId: "@" + clean
+      })
 
-/* allow letters + numbers only */
+      return
+    }
 
-const clean =
-v
-.slice(1)
-.replace(/[^a-zA-Z0-9]/g, "")
-.slice(0, 20)
+    setForm({
+      ...form,
+      [name]: value
+    })
+  }
 
-setForm({
-...form,
-userId: "@" + clean
-})
+  /* SUBMIT */
 
-return
-}
+  const handleSubmit = async (e: React.FormEvent) => {
 
-setForm({
-...form,
-[name]: value
-})
+    e.preventDefault()
 
-}
+    if (!API) {
+      setError("API configuration missing")
+      return
+    }
 
-/* SUBMIT */
+    if (form.userId === "@") {
+      setError("Enter a valid user ID")
+      return
+    }
 
-const handleSubmit = async (e: React.FormEvent) => {
+    setError("")
+    setLoading(true)
 
-e.preventDefault()
+    try {
 
-if (!API) {
-setError("API configuration missing")
-return
-}
+      const res = await fetch(`${API}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(form)
+      })
 
-if (form.userId === "@") {
-setError("Enter a valid user ID")
-return
-}
+      if (!res.ok) {
+        const text = await res.text()
+        console.error("Login error:", text)
+        throw new Error("Login failed")
+      }
 
-setError("")
-setLoading(true)
+      const data = await res.json()
 
-try {
+      // 🔥 IMPORTANT: unify token format
+      const token = data.token || data.accessToken
 
-const res = await fetch(`${API}/auth/login`, {
-method: "POST",
-headers: {
-"Content-Type": "application/json"
-},
-body: JSON.stringify(form)
-})
+      if (!token) {
+        throw new Error("Token not returned")
+      }
 
-if (!res.ok) {
+      // ✅ store token
+      if (typeof window !== "undefined") {
+        localStorage.setItem("accessToken", token)
+      }
 
-const text = await res.text()
+      console.log("✅ Login success")
 
-console.error("Login error:", text)
+      // ✅ redirect to app
+      router.push("/chat")
 
-throw new Error("Login failed")
-}
+    } catch (err) {
 
-const data = await res.json()
+      console.error(err)
+      setError("Invalid user ID or password")
 
-/* store tokens */
+    } finally {
 
-localStorage.setItem("accessToken", data.accessToken)
-localStorage.setItem("refreshToken", data.refreshToken)
+      setLoading(false)
 
-/* redirect */
+    }
+  }
 
-router.push("/chat")
+  return (
 
-} catch (err) {
+    <div className="rounded-xl border bg-background p-8 shadow-sm">
 
-setError("Invalid user ID or password")
+      <h1 className="text-2xl font-semibold text-center">
+        Login
+      </h1>
 
-} finally {
+      <p className="text-muted-foreground text-center mt-2">
+        Welcome back
+      </p>
 
-setLoading(false)
+      <form onSubmit={handleSubmit} className="space-y-5 mt-8">
 
-}
+        {/* USER ID */}
 
-}
+        <div className="space-y-2">
+          <Label>User ID</Label>
 
-return (
+          <Input
+            name="userId"
+            placeholder="@username"
+            value={form.userId}
+            onChange={handleChange}
+            required
+          />
+        </div>
 
-<div className="rounded-xl border bg-background p-8 shadow-sm">
+        {/* PASSWORD */}
 
-<h1 className="text-2xl font-semibold text-center">
-Login
-</h1>
+        <div className="space-y-2">
+          <Label>Password</Label>
 
-<p className="text-muted-foreground text-center mt-2">
-Welcome back
-</p>
+          <div className="relative">
 
-<form
-onSubmit={handleSubmit}
-className="space-y-5 mt-8"
->
+            <Input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="Your password"
+              value={form.password}
+              onChange={handleChange}
+              required
+            />
 
-{/* USER ID */}
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-2.5 text-muted-foreground"
+            >
+              {showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}
+            </button>
 
-<div className="space-y-2">
+          </div>
+        </div>
 
-<Label>User ID</Label>
+        {/* ERROR */}
 
-<Input
-name="userId"
-placeholder="@username"
-value={form.userId}
-onChange={handleChange}
-required
-/>
+        {error && (
+          <p className="text-sm text-red-500 text-center">
+            {error}
+          </p>
+        )}
 
-</div>
+        {/* LOGIN BUTTON */}
 
-{/* PASSWORD */}
+        <Button className="w-full" size="lg" disabled={loading}>
+          {loading && <Loader2 className="animate-spin mr-2"/>}
+          Login
+        </Button>
 
-<div className="space-y-2">
+      </form>
 
-<Label>Password</Label>
+      {/* REGISTER */}
 
-<div className="relative">
+      <p className="text-center text-sm text-muted-foreground mt-6">
 
-<Input
-type={showPassword ? "text" : "password"}
-name="password"
-placeholder="Your password"
-value={form.password}
-onChange={handleChange}
-required
-/>
+        Don't have an account?{" "}
 
-<button
-type="button"
-onClick={() => setShowPassword(!showPassword)}
-className="absolute right-3 top-2.5 text-muted-foreground"
->
+        <Link href="/register" className="text-primary hover:underline">
+          Create one
+        </Link>
 
-{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}
+      </p>
 
-</button>
-
-</div>
-
-</div>
-
-{/* ERROR */}
-
-{error && (
-
-<p className="text-sm text-red-500 text-center">
-{error}
-</p>
-
-)}
-
-{/* LOGIN BUTTON */}
-
-<Button
-className="w-full"
-size="lg"
-disabled={loading}
->
-
-{loading && (
-<Loader2 className="animate-spin mr-2"/>
-)}
-
-Login
-
-</Button>
-
-</form>
-
-{/* REGISTER */}
-
-<p className="text-center text-sm text-muted-foreground mt-6">
-
-Don't have an account?{" "}
-
-<Link
-href="/register"
-className="text-primary hover:underline"
->
-
-Create one
-
-</Link>
-
-</p>
-
-</div>
-
-)
-
+    </div>
+  )
 }
