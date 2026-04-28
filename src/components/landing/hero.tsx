@@ -1,71 +1,143 @@
 import Link from "next/link"
 import Image from "next/image"
-
 import { Button } from "@/components/ui/button"
 
 export default function Hero() {
-
   return (
-    <section className="py-24">
+    <section className="relative overflow-hidden">
 
-      <div className="mx-auto max-w-7xl px-4">
+      {/* Background Gradient */}
 
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-primary/5 via-background to-background" />
 
-          <div>
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:py-24 lg:py-28 sm:px-6 lg:px-8">
 
-            <h1 className="text-5xl font-bold leading-tight">
+        <div className="grid items-center gap-16 lg:grid-cols-2">
+
+          {/* LEFT SIDE */}
+
+          <div className="max-w-xl">
+
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
 
               Meet People Instantly.
-              <span className="text-primary">
-                Chat Without Limits.
+
+              <span className="block text-primary">
+                Chat Without Limits
               </span>
 
             </h1>
 
-            <p className="mt-6 text-muted-foreground text-lg max-w-xl">
+            <p className="mt-6 text-lg text-muted-foreground">
 
               Kabutar lets you connect with strangers, make friends,
-              and chat in real time with a fast and secure messaging platform.
+              and enjoy real-time conversations with a fast and secure
+              messaging experience.
 
             </p>
 
-            <div className="flex gap-4 mt-8">
+            {/* Buttons */}
+
+            <div className="mt-8 flex flex-col sm:flex-row gap-4">
 
               <Link href="/register">
 
-                <Button size="lg">
-
-                  Start Chatting
-
+                <Button size="lg" className="w-full sm:w-auto">
+                  Create Account
                 </Button>
 
               </Link>
 
-              <Link href="/about">
+              <Link href="/login">
 
-                <Button variant="outline" size="lg">
-
-                  Learn More
-
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Login
                 </Button>
 
               </Link>
 
             </div>
 
+            {/* Social Proof */}
+
+            <div className="mt-10 flex items-center gap-6 text-sm text-muted-foreground">
+
+              <span>Trusted by early users</span>
+
+             
+            </div>
+
           </div>
 
 
-          <div className="relative">
+          {/* RIGHT SIDE PREVIEW */}
 
-            <Image
-              src="/chat-preview.png"
-              alt="Kabutar Chat"
-              width={900}
-              height={600}
-              className="rounded-xl border"
-            />
+          <div className="relative flex justify-center lg:justify-end">
+
+            <div className="relative w-full max-w-2xl">
+
+              {/* Floating effect container */}
+
+              <div className="animate-[float_6s_ease-in-out_infinite]">
+
+                <Image
+                  src="/chat-preview.png"
+                  alt="Kabutar chat interface"
+                  width={1100}
+                  height={700}
+                  priority
+                  className="rounded-2xl border shadow-2xl"
+                />
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        {/* Feature Highlights */}
+
+        <div className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="rounded-xl border p-6 bg-background">
+
+            <h3 className="font-semibold">
+              Instant Random Chat
+            </h3>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+              Connect instantly with new people and start conversations
+              in seconds.
+            </p>
+
+          </div>
+
+          <div className="rounded-xl border p-6 bg-background">
+
+            <h3 className="font-semibold">
+              Make Real Friends
+            </h3>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+              Turn anonymous chats into long-term friendships with a
+              simple friend request.
+            </p>
+
+          </div>
+
+          <div className="rounded-xl border p-6 bg-background">
+
+            <h3 className="font-semibold">
+              Fast Real-Time Messaging
+            </h3>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+              Powered by modern real-time technology for smooth and
+              instant conversations.
+            </p>
 
           </div>
 

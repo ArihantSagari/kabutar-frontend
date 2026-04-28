@@ -3,71 +3,87 @@ import { MessageCircle, Users, Zap } from "lucide-react"
 export default function Features() {
 
   const features = [
-
     {
       icon: MessageCircle,
       title: "Real-time Messaging",
-      desc: "Lightning fast chat powered by WebSocket technology."
+      desc: "Experience lightning-fast conversations powered by modern real-time technology."
     },
-
     {
       icon: Users,
-      title: "Make Friends",
-      desc: "Meet strangers and convert chats into lasting friendships."
+      title: "Make Real Friends",
+      desc: "Start anonymous chats and build meaningful friendships with people around the world."
     },
-
     {
       icon: Zap,
       title: "Instant Matching",
-      desc: "Start chatting with someone new instantly."
+      desc: "Connect with new people instantly and start chatting without waiting."
     }
-
   ]
 
   return (
+    <section className="py-24 bg-muted/30">
 
-    <section className="py-24 bg-muted/40">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
-      <div className="mx-auto max-w-7xl px-4">
+        {/* Section Header */}
 
-        <h2 className="text-3xl font-bold text-center">
+        <div className="max-w-2xl mx-auto text-center">
 
-          Built For Modern Conversations
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            Built For Modern Conversations
+          </h2>
 
-        </h2>
+          <p className="mt-4 text-muted-foreground text-lg">
+            Kabutar is designed for fast, secure and meaningful connections.
+          </p>
 
-        <div className="grid md:grid-cols-3 gap-8 mt-12">
+        </div>
 
-          {features.map((feature) => (
 
-            <div
-              key={feature.title}
-              className="p-6 border rounded-xl bg-background"
-            >
+        {/* Feature Cards */}
 
-              <feature.icon className="text-primary" size={28} />
+        <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
 
-              <h3 className="font-semibold mt-4">
+          {features.map((feature) => {
 
-                {feature.title}
+            const Icon = feature.icon
 
-              </h3>
+            return (
 
-              <p className="text-muted-foreground mt-2">
+              <div
+                key={feature.title}
+                className="group rounded-2xl border bg-background p-6 transition hover:shadow-lg"
+              >
 
-                {feature.desc}
+                {/* Icon */}
 
-              </p>
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
 
-            </div>
+                  <Icon size={24} />
 
-          ))}
+                </div>
+
+                {/* Title */}
+
+                <h3 className="mt-6 text-lg font-semibold">
+                  {feature.title}
+                </h3>
+
+                {/* Description */}
+
+                <p className="mt-2 text-muted-foreground">
+                  {feature.desc}
+                </p>
+
+              </div>
+
+            )
+          })}
 
         </div>
 
       </div>
 
     </section>
-
   )
 }
